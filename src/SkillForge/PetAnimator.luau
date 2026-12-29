@@ -75,7 +75,19 @@ function PetAnimator:Pose(kind: string, index: number, t: number, p: number, m: 
 		elseif gait == "fly" then
 			return A((0.55 + sin(t * 2.2 + LEG_PHASE[kind]) * 0.12) * m, 0, 0)
 		end
-		return A(sin(p + LEG_PHASE[kind]) * 0.62 * m, 0, 0)
+		return A(sin(p + LEG_PHASE[kind]) * (if gait == "march" then 0.5 else 0.62) * m, 0, 0)
+	elseif kind == "ArmR" or kind == "ArmL" then
+		-- the empty hand swings with the opposite leg, the weapon arm only a little
+		local side = if kind == "ArmR" then 1 else -1
+		local breath = sin(t * 2.4 - 0.4) * 0.04
+		return A(-sin(p) * (if side == 1 then 0.16 else -0.6) * m + breath, 0, side * (breath + 0.05 * m))
+	elseif kind == "HandR" or kind == "HandL" then
+		local side = if kind == "HandR" then 1 else -1
+		return A(sin(t * 2.4 - 0.9) * 0.05 + (if side == -1 then (0.3 + sin(p) * 0.25) * m else 0), 0, 0)
+	elseif kind == "Cloth" then
+		return A(sin(p * 2) * 0.12 * m - 0.12 * m + sin(t * 1.9) * 0.04, 0, sin(p) * 0.1 * m + sin(t * 1.3) * 0.03)
+	elseif kind == "Cape" then
+		return A(-0.1 - 0.42 * m + sin(t * 2.1) * (0.03 + 0.05 * m), 0, sin(p) * 0.06 * m + sin(t * 1.1) * 0.02)
 	elseif kind == "Tail" then
 		local wag = if gait == "trot" then 1 else 0.75
 		local w = t * 2.1 + index * 0.72

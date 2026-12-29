@@ -28,6 +28,8 @@ local function bind(tag: string, set: (any) -> ())
 	end
 end
 
+UIKit.follow() -- change this UI too when the Look settings change
+
 bind("SkillForgeScreen", UIKit.fitScreen)
 
 bind("SkillForgeIcon", function(label)

@@ -1,50 +1,62 @@
--- Market stall with a striped awning. The counter faces -Z.
+-- Shop with a zigzag awning and block letters. The counter faces -Z. Shop is the window it opens:
+-- "Items", "Upgrades", or "" for none.
+local CollectionService = game:GetService("CollectionService")
 local U = require(script.Parent.PropUtil)
 local V = Vector3.new
+local rgb = Color3.fromRGB
 local G = {}
-G.Attributes = { Main = Color3.fromRGB(255, 104, 195), Stripe = Color3.fromRGB(255, 255, 255), Wood = Color3.fromRGB(176, 112, 70), Title = "SHOP" }
+G.Attributes = { Main = rgb(60, 96, 255), Stripe = rgb(255, 255, 255), Wood = rgb(104, 58, 40), Title = "SHOP", Shop = "Items" }
 
 function G.OnGenerate(params: any, out: Instance)
 	local a, s = params.Attributes, params.Size
 	local W, H, D, y0 = s.X, s.Y, s.Z, -s.Y / 2
-	U.part(out, V(W, 0.6, D), CFrame.new(0, y0 + 0.3, 0), U.shade(a.Wood, 0.75))
-	U.part(out, V(W * 0.9, H * 0.6, 0.6), CFrame.new(0, y0 + H * 0.3, D * 0.42), U.shade(a.Wood, 0.9))
-	U.part(out, V(W * 0.92, H * 0.26, 1.6), CFrame.new(0, y0 + H * 0.13 + 0.6, -D * 0.3), a.Wood)
-	U.part(out, V(W * 0.98, 0.5, 2.5), CFrame.new(0, y0 + H * 0.26 + 0.8, -D * 0.3), U.shade(a.Wood, 1.25))
-	for i = 0, 4 do
-		U.part(out, V(W * 0.02, H * 0.2, 0.2), CFrame.new((i - 2) * W * 0.18, y0 + H * 0.14 + 0.6, -D * 0.3 - 0.85), U.shade(a.Wood, 0.72))
+	local dark = U.shade(a.Wood, 0.62)
+	local function at(x: number, y: number, z: number): CFrame
+		return CFrame.new(x * W, y0 + y * H, z * D)
+	end
+	U.stand(out, V(W, H * 0.05, D), at(0, 0, 0), dark)
+	U.stand(out, V(W * 0.92, H * 0.54, 1), at(0, 0.05, 0.4), U.shade(a.Wood, 0.8))
+	-- counter: three framed panels
+	local counter = U.stand(out, V(W * 0.92, H * 0.2, 2), at(0, 0.05, -0.3), a.Wood, { Name = "Counter" })
+	if a.Shop ~= "" then
+		counter:SetAttribute("Shop", a.Shop)
+		CollectionService:AddTag(counter, "SkillForgeShop")
+	end
+	U.stand(out, V(W * 0.98, H * 0.04, 3), at(0, 0.25, -0.3), U.shade(a.Wood, 1.35))
+	for i = -1, 1 do
+		U.part(out, V(W * 0.24, H * 0.14, 0.3), at(i * 0.3, 0.15, -0.3) * CFrame.new(0, 0, -1.05), a.Main, { Cell = H * 0.14 })
+		U.part(out, V(W * 0.08, W * 0.08, 0.3), at(i * 0.3, 0.15, -0.3) * CFrame.new(0, 0, -1.25) * CFrame.Angles(0, 0, math.pi / 4), U.Gold, { Cell = false })
 	end
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			U.part(out, V(0.8, H * 0.7, 0.8), CFrame.new(x * W * 0.45, y0 + H * 0.35, z * D * 0.42), U.shade(a.Wood, 0.82))
+			U.stand(out, V(1.4, H * 0.6, 1.4), at(x * 0.45, 0, z * 0.4), dark)
 		end
+		U.part(out, V(1.7, H * 0.03, 1.7), at(x * 0.45, 0.4, -0.4), U.Gold, { Cell = false })
+		-- goods on the counter
+		U.stand(out, V(2, 2, 2), at(x * 0.24, 0.29, -0.3), if x == 1 then rgb(255, 84, 120) else rgb(96, 220, 90))
 	end
-	local n = 8
-	local slope = math.rad(18)
+	params:Pause()
+	-- stepped awning, with teeth of two lengths along the front
+	for i = 0, 3 do
+		U.part(out, V(W * 1.08, H * 0.05, D * 0.32), at(0, 0.72 - i * 0.035, 0.32 - i * 0.29), if i % 2 == 0 then a.Main else a.Stripe)
+	end
+	local n = math.max(6, math.round(W / 2))
 	for i = 1, n do
-		params:Pause()
-		local x = -W * 0.54 + (i - 0.5) * W * 1.08 / n
-		local color = if i % 2 == 0 then a.Stripe else a.Main
-		U.part(out, V(W * 1.08 / n, 0.5, D * 1.2), CFrame.new(x, y0 + H * 0.74, -D * 0.04) * CFrame.Angles(-slope, 0, 0), color)
-		local edge = CFrame.new(x, y0 + H * 0.74, -D * 0.04) * CFrame.Angles(-slope, 0, 0) * CFrame.new(0, 0, -D * 0.6)
-		U.part(out, V(0.5, W * 1.08 / n, W * 1.08 / n), CFrame.new(edge.Position) * CFrame.Angles(0, math.rad(90), 0), color, { Shape = Enum.PartType.Cylinder, CanCollide = false })
+		local w = W * 1.08 / n
+		local h = H * (if i % 2 == 0 then 0.1 else 0.06)
+		U.part(out, V(w, h, 0.8), at(0, 0.6, -0.72) * CFrame.new(-W * 0.54 + (i - 0.5) * w, -h / 2 + H * 0.03, 0), if i % 2 == 0 then a.Main else a.Stripe, { CanCollide = false })
 	end
-	local sign = U.part(out, V(W * 0.62, H * 0.2, 0.8), CFrame.new(0, y0 + H * 0.95, -D * 0.22), U.shade(a.Main, 0.8))
-	U.part(out, V(W * 0.66, H * 0.23, 0.6), CFrame.new(0, y0 + H * 0.95, -D * 0.22 + 0.25), Color3.fromRGB(38, 26, 74))
+	-- sign
+	local sign = at(0, 0.87, -0.5)
+	local len = math.min(1, (#a.Title * 6 + 2) * 0.03)
+	U.part(out, V(W * len, H * 0.22, 0.8), sign * CFrame.new(0, 0, 0.7), dark)
+	U.part(out, V(W * len + 0.8, H * 0.03, 1.1), sign * CFrame.new(0, H * 0.12, 0.7), U.Gold, { Cell = false })
+	U.part(out, V(W * len + 0.8, H * 0.03, 1.1), sign * CFrame.new(0, -H * 0.12, 0.7), U.Gold, { Cell = false })
 	for _, x in { -1, 1 } do
-		U.part(out, V(0.5, H * 0.24, 0.5), CFrame.new(x * W * 0.24, y0 + H * 0.82, -D * 0.2), U.shade(a.Wood, 0.8))
+		U.part(out, V(0.9, H * 0.16, 0.9), sign * CFrame.new(x * W * len * 0.36, -H * 0.2, 0.7), dark, { Cell = false })
 	end
-	local gui = Instance.new("SurfaceGui")
-	gui.Face, gui.SizingMode, gui.PixelsPerStud = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40
-	gui.Parent = sign
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency, label.Size = 1, UDim2.fromScale(1, 1)
-	label.Font, label.Text, label.TextScaled = Enum.Font.FredokaOne, a.Title, true
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Parent = gui
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness, stroke.Color = 5, Color3.fromRGB(28, 17, 64)
-	stroke.Parent = label
+	U.letters(out, sign, a.Title, W * (len - 0.05), H * 0.15, a.Stripe)
+	U.light(U.part(out, V(W * 0.5, 0.4, 0.6), at(0, 0.58, 0.1), rgb(255, 224, 150), { Material = Enum.Material.Neon }), rgb(255, 214, 140), 18, 0.7)
 end
 
 return G

@@ -1,24 +1,26 @@
 local U = require(script.Parent.PropUtil)
 local V = Vector3.new
+local rgb = Color3.fromRGB
 local G = {}
-G.Attributes = { Cap = Color3.fromRGB(255, 86, 170), Stem = Color3.fromRGB(255, 240, 220), Dots = Color3.fromRGB(255, 226, 250), Seed = 1 }
+G.Attributes = { Cap = rgb(236, 48, 52), Stem = rgb(255, 238, 214), Dots = rgb(255, 255, 255), Seed = 1 }
 
 function G.OnGenerate(params: any, out: Instance)
 	local a, s = params.Attributes, params.Size
 	local rng = Random.new(a.Seed)
 	local W, H, y0 = math.min(s.X, s.Z), s.Y, -s.Y / 2
-	U.prism(out, CFrame.new(0, y0 + H * 0.28, 0), W * 0.14, H * 0.56, 3, a.Stem)
-	U.prism(out, CFrame.new(0, y0 + H * 0.05, 0), W * 0.2, H * 0.1, 3, U.shade(a.Stem, 0.88))
-	U.prism(out, CFrame.new(0, y0 + H * 0.54, 0), W * 0.4, H * 0.06, 4, U.shade(a.Stem, 0.86))
-	local rings = { { 0.5, 0.62, 0.14 }, { 0.44, 0.75, 0.13 }, { 0.32, 0.86, 0.1 }, { 0.17, 0.94, 0.08 } }
-	for i, r in rings do
-		U.prism(out, CFrame.new(0, y0 + H * r[2], 0), W * r[1], H * r[3], 4, U.shade(a.Cap, 0.84 + i * 0.08))
+	local solid = { Cell = W / 7 }
+	U.stand(out, V(W * 0.36, H * 0.08, W * 0.36), CFrame.new(0, y0, 0), U.shade(a.Stem, 0.84), solid)
+	U.stand(out, V(W * 0.26, H * 0.56, W * 0.26), CFrame.new(0, y0, 0), a.Stem, solid)
+	U.plus(out, CFrame.new(0, y0 + H * 0.55, 0), W * 0.72, H * 0.06, U.shade(a.Stem, 0.8), solid)
+	local tiers = { { 1, 0.64, 0.14 }, { 0.84, 0.78, 0.15 }, { 0.56, 0.92, 0.14 } }
+	for i, t in tiers do
+		U.plus(out, CFrame.new(0, y0 + H * t[2], 0), W * t[1], H * t[3], U.shade(a.Cap, 0.78 + i * 0.12), solid)
 	end
-	for i = 0, 6 do
-		local ring = rings[i % 2 + 1]
-		local cf = CFrame.Angles(0, i * 0.9 + rng:NextNumber(0, 0.3), 0) * CFrame.new(0, y0 + H * ring[2], W * ring[1])
-		U.part(out, V(W * 0.12, H * 0.09, W * 0.07), cf, a.Dots, { Material = Enum.Material.Neon, CanCollide = false })
+	for i = 0, 5 do
+		local t = tiers[i // 4 + 1]
+		U.part(out, V(W * 0.15, H * 0.1, W * 0.05), CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(rng:NextNumber(-0.16, 0.16) * W, y0 + H * t[2], -W * t[1] * 0.5), a.Dots, { Cell = false, CanCollide = false })
 	end
+	U.stand(out, V(W * 0.17, H * 0.03, W * 0.17), CFrame.new(W * 0.06, y0 + H * 0.985, -W * 0.05), a.Dots, { Cell = false, CanCollide = false })
 end
 
 return G

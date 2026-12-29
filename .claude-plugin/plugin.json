@@ -1,0 +1,19 @@
+{
+  "name": "skillforge",
+  "description": "Helps you design your own Roblox pets, maps, icons, game UI, shops, leaderboards and sounds, and builds them in Roblox Studio.",
+  "version": "2.0.0",
+  "author": {
+    "name": "MarkSkills"
+  },
+  "homepage": "https://github.com/MarkSkills7/SkillForge",
+  "repository": "https://github.com/MarkSkills7/SkillForge",
+  "license": "MIT",
+  "keywords": [
+    "roblox",
+    "roblox-studio",
+    "game-ui",
+    "pets",
+    "maps",
+    "sound-effects"
+  ]
+}

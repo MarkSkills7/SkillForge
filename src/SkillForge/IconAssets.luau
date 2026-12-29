@@ -1,3 +1,8 @@
--- Optional: the ids of the icon sheets on your own account, one per sheet, such as
--- "rbxassetid://123". Leave empty to decode the icons in the game instead.
-return {}
+-- Images on your own account.
+--   Custom   your own icons, or other pictures for the built-in ones, by name
+--   [1] [2]  optional: the icon sheets, uploaded by you. Empty means the game decodes them itself.
+return {
+	Custom = {
+		-- Crab = "rbxassetid://123",
+	},
+}

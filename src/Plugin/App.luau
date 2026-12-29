@@ -1,5 +1,5 @@
 --[[
-	The SkillForge panel: icons, UI, pets and maps. Main calls it with the plugin and its widget.
+	The SkillForge panel: control, icons, UI, pets and maps. Main calls it with the plugin and its widget.
 	The copy of the kit it installs into a place is in the Install folder next to this module.
 ]]
 
@@ -8,11 +8,10 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Selection = game:GetService("Selection")
-local ServerScriptService = game:GetService("ServerScriptService")
 local StarterGui = game:GetService("StarterGui")
-local StarterPlayerScripts = game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts")
 
 local Install = script.Parent:WaitForChild("Install")
+local Installer = require(script.Parent.Installer)
 local Kit = Install.SkillForge
 local Icons = require(Kit.Icons)
 local MapForge = require(Kit.MapForge)
@@ -20,12 +19,21 @@ local PetAnimator = require(Kit.PetAnimator)
 local PetConfig = require(Kit.PetConfig)
 local PetForge = require(Kit.PetForge)
 local PetSpecies = require(Kit.PetSpecies)
+local Settings = require(Kit.Settings)
+local Skin = require(Kit.Skin)
 local UIKit = require(Kit.UIKit)
+local buildControl = require(script.Parent.Control)
 local new = UIKit.new
+local installKit, installUI, installGame = Installer.kit, Installer.ui, Installer.game
 
 return function(plugin: any, widget: any)
+	-- a saved place does not keep the studs, so draw them again
+	Skin.start()
+
 	-- ───────── window ─────────
 
+	-- plugin windows start with Global, which draws children behind their parents
+	widget.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local root = new("Frame", { Name = "Root", BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = widget })
 	local function theme()
 		root.BackgroundColor3 = settings().Studio.Theme:GetColor(Enum.StudioStyleGuideColor.MainBackground)
@@ -70,66 +78,11 @@ return function(plugin: any, widget: any)
 		end
 	end
 
-	-- ───────── installing the kit ─────────
-
-	-- Files the developer edits; an update never touches them.
-	local KEEP = { PetConfig = true, IconAssets = true }
-
-	local function copyInto(from: Instance, to: Instance)
-		for _, item in from:GetChildren() do
-			local existing = to:FindFirstChild(item.Name)
-			if not existing then
-				item:Clone().Parent = to
-			elseif item:IsA("LuaSourceContainer") and existing.ClassName == item.ClassName then
-				if not KEEP[item.Name] and (existing :: any).Source ~= (item :: any).Source then
-					(existing :: any).Source = (item :: any).Source
-				end
-			else
-				copyInto(item, existing)
-			end
-		end
-	end
-
-	local function installKit(update: boolean?): Instance
-		local kit = ReplicatedStorage:FindFirstChild("SkillForge")
-		if not kit then
-			kit = Kit:Clone()
-			kit.Parent = ReplicatedStorage
-		elseif update then
-			copyInto(Kit, kit)
-		end
-		assert(kit and kit:FindFirstChild("PetForge"), "ReplicatedStorage already has something else named SkillForge")
-		return kit
-	end
-
-	local function installScript(from: Instance, to: Instance, update: boolean?)
-		local existing = to:FindFirstChild(from.Name)
-		if not existing then
-			-- the copies inside the plugin are disabled so they do not run in Edit mode
-			local copy = from:Clone() :: any
-			copy.Enabled = true
-			copy.Parent = to
-		elseif update then
-			(existing :: any).Source = (from :: any).Source
-		end
-	end
-
-	local function installUI(update: boolean?)
-		installKit(update)
-		installScript(Install.Client.SkillForgeUI, StarterPlayerScripts, update)
-	end
-
-	local function installPets(update: boolean?)
-		installKit(update)
-		installScript(Install.Server.SkillForgePets, ServerScriptService, update)
-		installScript(Install.Client.SkillForgePets, StarterPlayerScripts, update)
-	end
-
 	-- ───────── pages ─────────
 
 	local pages: { [string]: { frame: Frame, build: (Frame) -> (), built: boolean } } = {}
-	local tabs = new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 76), Parent = root })
-	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabs })
+	local tabs = new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 66), Parent = root })
+	new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabs })
 
 	local current = ""
 	local function open(name: string)
@@ -146,9 +99,9 @@ return function(plugin: any, widget: any)
 	end
 
 	local function addPage(name: string, icon: string, color: string, order: number, build: (Frame) -> ())
-		local frame = new("Frame", { Name = name, BackgroundTransparency = 1, Visible = false, Position = UDim2.fromOffset(8, 92), Size = UDim2.new(1, -16, 1, -140), Parent = root })
+		local frame = new("Frame", { Name = name, BackgroundTransparency = 1, Visible = false, Position = UDim2.fromOffset(8, 80), Size = UDim2.new(1, -16, 1, -128), Parent = root })
 		pages[name] = { frame = frame, build = build, built = false }
-		UIKit.iconButton({ Name = `Tab{name}`, Icon = icon, Text = name, Color = color, Pixels = 70, LayoutOrder = order, Parent = tabs, OnClick = function()
+		UIKit.iconButton({ Name = `Tab{name}`, Icon = icon, Text = name, Color = color, Pixels = 58, LayoutOrder = order, Parent = tabs, OnClick = function()
 			open(name)
 		end })
 	end
@@ -213,6 +166,13 @@ return function(plugin: any, widget: any)
 		for _, label in CollectionService:GetTagged("SkillForgeIcon") do
 			pcall(Icons.apply, label, label:GetAttribute("Icon"))
 		end
+	end)
+
+	addPage("Control", "Settings", "Blue", 0, function(page)
+		buildControl({
+			UIKit = UIKit, Settings = Settings, Icons = Icons, plugin = plugin, column = column, flow = flow, say = say, change = change,
+			installKit = installKit, installGame = installGame, restyleSaved = Installer.restyleSaved, redrawBoards = Installer.redrawBoards,
+		}, page)
 	end)
 
 	addPage("Icons", "Star", "Orange", 1, function(page)
@@ -283,13 +243,28 @@ return function(plugin: any, widget: any)
 		local list = column(page)
 		local color = "Purple"
 		local cards: { () -> () } = {}
-		heading(list, 1, "Color")
+		heading(list, 1, "Color (also for what you selected)")
 		local swatches = flow(list, 2, "Colors", UDim2.fromOffset(44, 44))
 		for i, name in COLOR_NAMES do
 			UIKit.slab({ Class = "TextButton", Name = `Color{name}`, Color = name, Size = UDim2.fromScale(1, 1), LayoutOrder = i, Radius = 10, Line = 3, Depth = 4, Parent = swatches }).Activated:Connect(function()
 				color = name
 				for _, redraw in cards do
 					redraw()
+				end
+				local slabs = {}
+				for _, item in Selection:Get() do
+					if item:GetAttribute("Look") == "Slab" and item:IsDescendantOf(StarterGui) then
+						table.insert(slabs, item)
+					end
+				end
+				if #slabs > 0 then
+					change("change color", function()
+						for _, slab in slabs do
+							slab:SetAttribute("Color", name)
+							UIKit.restyle(slab, UIKit.gameLook())
+						end
+						return `{#slabs} selected now {name}`
+					end)
 				end
 			end)
 		end
@@ -332,6 +307,7 @@ return function(plugin: any, widget: any)
 						object.Position = UDim2.fromOffset(40, 40)
 					end
 					markUI(object)
+					UIKit.restyle(object, UIKit.gameLook())
 					Selection:Set({ object })
 					return `{name} added to {object.Parent.Name}`
 				end)
@@ -359,10 +335,12 @@ return function(plugin: any, widget: any)
 
 	local PART_CHOICES = {
 		Wings = { { "As is" }, { "None", false }, { "Feather", { style = "feather", size = 1.4 } }, { "Dragon", { style = "dragon", size = 1.7 } } },
-		Horns = { { "As is" }, { "None", false }, { "Dragon", { style = "dragon", size = 1 } }, { "Antler", { style = "antler", size = 1.1 } }, { "Unicorn", { style = "unicorn", size = 1.2 } } },
-		Ears = { { "As is" }, { "None", false }, { "Pointy", { style = "point", size = 0.85, splay = 0.2 } }, { "Long", { style = "long", size = 1.1, width = 0.25 } }, { "Floppy", { style = "floppy", size = 0.72, width = 0.36 } } },
+		Horns = { { "As is" }, { "None", false }, { "Dragon", { style = "dragon", size = 1 } }, { "Antler", { style = "antler", size = 1.1 } }, { "Unicorn", { style = "unicorn", size = 1.2 } }, { "Ram", { style = "ram", size = 1.1 } } },
+		Ears = { { "As is" }, { "None", false }, { "Pointy", { style = "point", size = 0.85, splay = 0.2 } }, { "Long", { style = "long", size = 1.1, width = 0.25 } }, { "Floppy", { style = "floppy", size = 0.72, width = 0.36 } }, { "Fins", { style = "fin", size = 0.8 } } },
+		-- fighters on two legs only
+		Weapon = { { "As is" }, { "None", false }, { "Trident", "trident" }, { "Hammer", "hammer" }, { "Axe", "axe" }, { "Scythe", "scythe" }, { "Staff", "staff" }, { "Sword", "sword" } },
 	}
-	local PART_ORDER = { "Wings", "Horns", "Ears" }
+	local PART_ORDER = { "Wings", "Horns", "Ears", "Weapon" }
 	local PALETTE = { "F4F2EE", "35305C", "E0352B", "FF7A1F", "FFC928", "5FD068", "20D4FF", "3D8BFF", "8F4DFF", "FF68C3" }
 	local COLOR_ROWS = { { "main", "Body" }, { "belly", "Belly" }, { "accent", "Accent" }, { "glow", "Glow" } }
 
@@ -386,7 +364,7 @@ return function(plugin: any, widget: any)
 
 	addPage("Pets", "Paw", "Purple", 3, function(page)
 		local list = column(page)
-		local design: any = { base = "Kitsune", palette = {}, parts = { Wings = 1, Horns = 1, Ears = 1 }, tails = nil }
+		local design: any = { base = "Kitsune", palette = {}, parts = { Wings = 1, Horns = 1, Ears = 1, Weapon = 1 }, tails = nil }
 		local variant = "Normal"
 		local info = { Name = "", Rarity = "Epic", Egg = "Meadow", Chance = 2 }
 
@@ -409,14 +387,14 @@ return function(plugin: any, widget: any)
 					out[string.lower(part)] = choice[2]
 				end
 			end
-			if out.wings ~= nil then
+			if out.wings ~= nil and preset.kind ~= "Warrior" then
 				out.gait = if out.wings then "fly" elseif preset.gait == "fly" then "trot" else preset.gait
 			end
 			if design.tails then
 				if preset.kind == "Kraken" then
 					out.tentacles = { count = design.tails }
 				else
-					local style = preset.tail.style
+					local style = if preset.tail then preset.tail.style else "puff"
 					out.tail = { count = design.tails, spread = math.min(172, 24 * (design.tails - 1)), stagger = if design.tails > 5 then 17 else 8 }
 					if style == "puff" then
 						out.tail = { style = "bush", count = design.tails, len = 2.4, width = 0.4, spread = out.tail.spread, stagger = out.tail.stagger, lift = 30 }
@@ -427,7 +405,7 @@ return function(plugin: any, widget: any)
 		end
 		local function tailCount(): number
 			local preset = PetForge.resolve(design.base)
-			return design.tails or (if preset.kind == "Kraken" then preset.tentacles.count else preset.tail.count or 1)
+			return design.tails or (if preset.kind == "Kraken" then preset.tentacles.count elseif preset.tail then preset.tail.count or 1 else 0)
 		end
 
 		local refreshers: { () -> () } = {}
@@ -458,7 +436,7 @@ return function(plugin: any, widget: any)
 			frameModel(view({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = face }), PetForge.build(name), 21)
 			button.Activated:Connect(function()
 				design.base, design.palette, design.tails = name, {}, nil
-				design.parts = { Wings = 1, Horns = 1, Ears = 1 }
+				design.parts = { Wings = 1, Horns = 1, Ears = 1, Weapon = 1 }
 				redraw()
 			end)
 		end
@@ -486,12 +464,15 @@ return function(plugin: any, widget: any)
 		end)
 		for i, part in PART_ORDER do
 			cycle(part, 2 + i, "Blue", function()
+				if part == "Weapon" and PetForge.resolve(design.base).kind ~= "Warrior" then
+					return "Weapon: fighters only"
+				end
 				return `{part}: {PART_CHOICES[part][design.parts[part]][1]}`
 			end, function()
 				design.parts[part] = design.parts[part] % #PART_CHOICES[part] + 1
 			end)
 		end
-		UIKit.button({ Name = "Surprise", Text = "Surprise me", Icon = "Luck", Color = "Green", TextSize = 17, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 9, Parent = mix, OnClick = function()
+		UIKit.button({ Name = "Surprise", Text = "Surprise me", Icon = "Luck", Color = "Green", TextSize = 17, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 12, Parent = mix, OnClick = function()
 			design.base = PetSpecies.Order[math.random(#PetSpecies.Order)]
 			local hue = math.random()
 			local function tone(h: number, s: number, v: number): string
@@ -502,7 +483,7 @@ return function(plugin: any, widget: any)
 				main = if light then tone(hue, 0.08, 0.98) else tone(hue, 0.7, 0.85), shade = if light then tone(hue, 0.18, 0.86) else tone(hue, 0.78, 0.66),
 				belly = tone(hue, 0.16, 1), accent = tone(hue + 0.45, 0.75, 0.95), accent2 = tone(hue + 0.52, 0.8, 0.8), inner = tone(hue + 0.45, 0.5, 0.9), glow = tone(hue + 0.6, 0.7, 1),
 			}
-			design.parts = { Wings = math.random(#PART_CHOICES.Wings), Horns = math.random(#PART_CHOICES.Horns), Ears = 1 }
+			design.parts = { Wings = math.random(#PART_CHOICES.Wings), Horns = math.random(#PART_CHOICES.Horns), Ears = 1, Weapon = 1 }
 			design.tails = if math.random() < 0.5 then math.random(1, 9) else nil
 			redraw()
 		end })
@@ -584,7 +565,7 @@ return function(plugin: any, widget: any)
 				return
 			end
 			change("add pet", function()
-				installPets()
+				installGame()
 				local folder = ReplicatedStorage:FindFirstChild("SkillForgeCustomPets") or new("Folder", { Name = "SkillForgeCustomPets", Parent = ReplicatedStorage })
 				local old = folder:FindFirstChild(key)
 				local clash = PetConfig.Pets[key] ~= nil
@@ -600,10 +581,10 @@ return function(plugin: any, widget: any)
 				return `{info.Name} hatches from the {info.Egg} egg ({info.Chance}%)`
 			end)
 		end })
-		UIKit.button({ Name = "InstallPets", Text = "Install or update pet system", Icon = "Refresh", Color = "Dark", Size = UDim2.new(1, 0, 0, 52), TextSize = 17, LayoutOrder = 14, Parent = list, OnClick = function()
+		UIKit.button({ Name = "InstallPets", Text = "Install or update the game scripts", Icon = "Refresh", Color = "Dark", Size = UDim2.new(1, 0, 0, 52), TextSize = 17, LayoutOrder = 14, Parent = list, OnClick = function()
 			change("install pet system", function()
-				installPets(true)
-				return "Pet system ready. Your PetConfig was kept."
+				installGame(true)
+				return "Ready. Your PetConfig, ShopConfig and settings were kept."
 			end)
 		end })
 		redraw()
@@ -620,12 +601,13 @@ return function(plugin: any, widget: any)
 
 	-- ───────── maps ─────────
 
-	local PROP_ICONS = { Tree = "Tree", Cliff = "Leaf", Crystal = "Gem", Fountain = "Drop", Lamp = "Bulb", Stall = "Shop", Tower = "Crown", Mushroom = "Mushroom", Fence = "Home", EggStand = "Egg", Portal = "Planet" }
-	local THEME_LOOK = { Meadow = { "Green", "Tree" }, Blossom = { "Pink", "Flower" }, Frost = { "Cyan", "Snowflake" } }
+	local PROP_ICONS = { Tree = "Tree", Cliff = "Leaf", Crystal = "Gem", Fountain = "Drop", Lamp = "Bulb", Stall = "Shop", Tower = "Crown", Mushroom = "Mushroom", Fence = "Home", EggStand = "Egg", Portal = "Planet", Library = "Wand", Board = "Trophy" }
+	local THEME_LOOK = { Meadow = { "Green", "Tree" }, Blossom = { "Pink", "Flower" }, Frost = { "Cyan", "Snowflake" }, Canyon = { "Orange", "Sun" } }
 
 	addPage("Maps", "Map", "Green", 4, function(page)
 		local list = column(page)
-		local seed, radius = 1, 105
+		local seed, radius, withGame = 1, 105, true
+		local mine: { [string]: Color3 } = {}
 		heading(list, 1, "Build a lobby")
 		local seedBox: TextBox
 		local row = flow(list, 2, "MapOptions", UDim2.new(0.5, -4, 0, 48))
@@ -641,12 +623,22 @@ return function(plugin: any, widget: any)
 			radius = sizes[at][2];
 			(sizeButton :: any).Face.Row.Label.Text = `Size: {sizes[at][1]}`
 		end })
+		local gameButton
+		gameButton = UIKit.button({ Name = "WithGame", Text = "Working shops, eggs, tops: On", Color = "Green", TextSize = 16, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 3, Parent = list, OnClick = function()
+			withGame = not withGame;
+			(gameButton :: any).Face.Row.Label.Text = `Working shops, eggs, tops: {if withGame then "On" else "Off"}`
+			gameButton:SetAttribute("Color", if withGame then "Green" else "Gray")
+			UIKit.restyle(gameButton)
+		end })
 		for i, name in MapForge.ThemeOrder do
 			local look = THEME_LOOK[name] or { "Purple", "Map" }
-			UIKit.button({ Name = `Build{name}`, Text = `Build {name}`, Icon = look[2], Color = look[1], Size = UDim2.new(1, 0, 0, 68), LayoutOrder = 2 + i, Parent = list, OnClick = function()
+			UIKit.button({ Name = `Build{name}`, Text = `Build {name}`, Icon = look[2], Color = look[1], Size = UDim2.new(1, 0, 0, 68), LayoutOrder = 3 + i, Parent = list, OnClick = function()
 				say("Building...")
 				change(`build {name} map`, function()
 					local kit = installKit()
+					if withGame then
+						installGame()
+					end
 					-- replace the map from last time; undo brings it back
 					for _, old in workspace:GetChildren() do
 						if old:IsA("Folder") and string.match(old.Name, "^SkillForgeMap_") then
@@ -654,18 +646,78 @@ return function(plugin: any, widget: any)
 						end
 					end
 					-- props keep a link to their generator, so build with the copy inside the place
-					local map = (require(kit:FindFirstChild("MapForge") :: ModuleScript) :: any).build({ Theme = name, Seed = seed, Radius = radius })
+					local map = (require(kit:FindFirstChild("MapForge") :: ModuleScript) :: any).build({ Theme = name, Seed = seed, Radius = radius, Colors = mine })
 					Selection:Set({ map })
 					return `{name} map built with seed {seed}`
 				end)
 			end })
 		end
-		UIKit.button({ Name = "NewSeed", Text = "New random seed", Icon = "Refresh", Color = "Dark", TextSize = 17, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 8, Parent = list, OnClick = function()
+		UIKit.button({ Name = "NewSeed", Text = "New random seed", Icon = "Refresh", Color = "Dark", TextSize = 17, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = 20, Parent = list, OnClick = function()
 			seed = math.random(1, 99999)
 			seedBox.Text = `Seed: {seed}`
 		end })
-		heading(list, 9, "Add one prop")
-		local props = flow(list, 10, "Props", UDim2.fromOffset(82, 86))
+		heading(list, 25, "Your own colors for the next map")
+		local clears: { () -> () } = {}
+		UIKit.button({ Name = "ThemeColors", Text = "Use the theme colors", Icon = "Refresh", Color = "Dark", TextSize = 16, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = 35, Parent = list, OnClick = function()
+			for _, clear in clears do
+				clear()
+			end
+		end })
+		for r, item in { { "Grass", "Ground" }, { "Rock", "Cliffs" }, { "Path", "Paths" }, { "Leaf", "Trees" }, { "Brick", "Stone" }, { "Wood", "Wood" }, { "Accent", "Glow 1" }, { "Accent2", "Glow 2" } } do
+			local key = item[1]
+			local line = new("Frame", { Name = `Map{key}`, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 25 + r, Parent = list })
+			UIKit.text({ Text = item[2], TextSize = 16, Stroke = 2, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0, 64, 1, 0), Parent = line })
+			local box: TextBox
+			local function set(color: Color3?)
+				mine[key] = color :: any
+				box.Text = if color then string.upper(color:ToHex()) else "theme"
+			end
+			box = UIKit.input({ Name = `Hex{key}`, Text = "theme", Size = UDim2.fromOffset(84, 34), TextSize = 15, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Parent = line, OnChange = function(text)
+				local hex = string.match(text, "^%s*#?(%x%x%x%x%x%x)%s*$")
+				set(if hex then Color3.fromHex(hex) else nil) -- anything else goes back to the theme
+			end })
+			table.insert(clears, set :: any)
+			local n = #PALETTE
+			for i, hex in PALETTE do
+				local dot = new("TextButton", { Name = `{key}{i}`, Text = "", BackgroundColor3 = Color3.fromHex(hex), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new((i - 1) / n, 66 - 154 * (i - 1) / n, 0.5, 0), Size = UDim2.new(1 / n, -154 / n - 4, 0, 24), Parent = line })
+				new("UICorner", { CornerRadius = UDim.new(0, 8), Parent = dot })
+				new("UIStroke", { Thickness = 2, Color = UIKit.Ink, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = dot })
+				dot.Activated:Connect(function()
+					set(Color3.fromHex(hex))
+				end)
+			end
+		end
+		heading(list, 21, "Studs on your own parts")
+		UIKit.button({ Name = "Studs", Text = "Studs on / off", Icon = "Menu", Color = "Orange", Size = UDim2.new(1, 0, 0, 60), LayoutOrder = 22, Parent = list, OnClick = function()
+			local parts, all = {}, true
+			for _, item in Selection:Get() do
+				local inside = item:GetDescendants()
+				table.insert(inside, item)
+				for _, part in inside do
+					if part:IsA("Part") then
+						table.insert(parts, part)
+						all = all and CollectionService:HasTag(part, Skin.Tag)
+					end
+				end
+			end
+			if #parts == 0 then
+				say("Select one or more parts in the scene first", true)
+				return
+			end
+			change("studs", function()
+				installKit()
+				for _, part in parts do
+					if all then
+						CollectionService:RemoveTag(part, Skin.Tag)
+					else
+						CollectionService:AddTag(part, Skin.Tag)
+					end
+				end
+				return if all then `Studs removed from {#parts} parts` else `Studs added to {#parts} parts`
+			end)
+		end })
+		heading(list, 40, "Add one prop")
+		local props = flow(list, 41, "Props", UDim2.fromOffset(82, 86))
 		for i, kind in MapForge.PropOrder do
 			UIKit.iconButton({ Name = `Prop{kind}`, Icon = PROP_ICONS[kind], Text = kind, Pixels = 80, Color = "Purple", LayoutOrder = i, Parent = props, OnClick = function()
 				change(`add {kind}`, function()
@@ -684,7 +736,7 @@ return function(plugin: any, widget: any)
 	local function onEnabled()
 		if widget.Enabled and current == "" then
 			local last = plugin:GetSetting("Page")
-			open(if pages[last] then last else "Icons")
+			open(if pages[last] then last else "Control")
 		end
 	end
 	widget:GetPropertyChangedSignal("Enabled"):Connect(onEnabled)

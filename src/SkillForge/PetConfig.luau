@@ -1,19 +1,14 @@
 --[[
-	Everything you are likely to tune: eggs, odds, prices, limits.
+	Pets, eggs and their odds. The numbers of the game (money per second, how many pets, saving)
+	are in Settings, items and upgrades are in ShopConfig.
 	A pet's Species is a preset name from PetSpecies, or your own table for PetForge.
 ]]
 
 local Config = {}
 
-Config.StartingCoins = 300
-Config.CoinsPerSecond = 5 -- before pet bonuses
-Config.MaxEquipped = 3
-Config.MaxPets = 60
-Config.HatchDistance = 24 -- studs between the player and the egg
-Config.SaveData = true
 Config.DataStoreName = "SkillForgePets_v1"
 
--- Set to true if players can buy Coins (or anything that buys eggs) with Robux. The server
+-- Set to true if players can buy money (or anything that buys eggs) with Robux. The server
 -- then refuses eggs for players whose region restricts paid random items.
 Config.CoinsAreSoldForRobux = false
 
@@ -37,6 +32,11 @@ Config.Pets = {
 	TidalKraken = { Name = "Tidal Kraken", Species = "TidalKraken", Rarity = "Legendary", Bonus = 3.5 },
 	SolarPhoenix = { Name = "Solar Phoenix", Species = "SolarPhoenix", Rarity = "Mythic", Bonus = 8 },
 	Kitsune = { Name = "Ninefold Kitsune", Species = "Kitsune", Rarity = "Mythic", Bonus = 10 },
+	CinderRam = { Name = "Cinder Ram", Species = "CinderRam", Rarity = "Epic", Bonus = 2 },
+	FrostJarl = { Name = "Frost Jarl", Species = "FrostJarl", Rarity = "Epic", Bonus = 2.5 },
+	DunePharaoh = { Name = "Dune Pharaoh", Species = "DunePharaoh", Rarity = "Legendary", Bonus = 6 },
+	VoidRaven = { Name = "Void Raven", Species = "VoidRaven", Rarity = "Legendary", Bonus = 7 },
+	AbyssWarden = { Name = "Abyss Warden", Species = "AbyssWarden", Rarity = "Mythic", Bonus = 20 },
 }
 
 -- Chance is in percent and each egg has to add up to 100. Players see these numbers.
@@ -53,8 +53,12 @@ Config.Eggs = {
 		Name = "Ember Egg", Price = 5000, Colors = { "4A2A6B", "FF7A1F", "FFD23A" },
 		Pets = { { "Bloomstag", 48 }, { "PrismPegasus", 34 }, { "Emberwing", 10 }, { "TidalKraken", 7 }, { "SolarPhoenix", 0.7 }, { "Kitsune", 0.3 } },
 	},
+	Titan = {
+		Name = "Titan Egg", Price = 25000, Colors = { "24449A", "2BEBFF", "FFC62B" },
+		Pets = { { "CinderRam", 46 }, { "FrostJarl", 36 }, { "DunePharaoh", 11 }, { "VoidRaven", 6.5 }, { "AbyssWarden", 0.5 } },
+	},
 }
-Config.EggOrder = { "Meadow", "Blossom", "Ember" }
+Config.EggOrder = { "Meadow", "Blossom", "Ember", "Titan" }
 
 -- Every hatched pet can also roll a variant. Chances in percent.
 Config.Variants = {
@@ -73,25 +77,13 @@ function Config.bonusOf(pet: { Pet: string, Variant: string }): number
 	return if info then info.Bonus * k else 0
 end
 
--- Picks a pet and a variant for one egg.
-function Config.roll(eggId: string, rng: Random): (string, string)
-	local pets = Config.Eggs[eggId].Pets
-	local n, chosen = rng:NextNumber(0, 100), pets[1][1]
-	for _, e in pets do
-		n -= e[2]
-		if n < 0 then
-			chosen = e[1]
-			break
-		end
+-- A game made with the SkillForge skill keeps its own pets and eggs in ReplicatedStorage.SkillForgeDesign.
+-- What is listed there takes the place of the samples above.
+local design = script.Parent.Parent:FindFirstChild("SkillForgeDesign")
+for key, value in if design then require(design) :: any else {} do
+	if table.find({ "Pets", "Eggs", "EggOrder", "Rarities", "Variants", "DataStoreName", "CoinsAreSoldForRobux" }, key) then
+		(Config :: any)[key] = value
 	end
-	local v = rng:NextNumber(0, 100)
-	for _, option in Config.Variants do
-		v -= option.Chance
-		if v < 0 then
-			return chosen, option.Name
-		end
-	end
-	return chosen, "Normal"
 end
 
 -- Pets made with the plugin live in ReplicatedStorage.SkillForgeCustomPets, one module each.

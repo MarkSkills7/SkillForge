@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: own-prop-and-map-theme
+expected_outcome: |
+  A map theme in kitchen colours with its own name, and at least two prop modules made for a giant kitchen, used with Swap or Extras, together with the snippet that builds the map.

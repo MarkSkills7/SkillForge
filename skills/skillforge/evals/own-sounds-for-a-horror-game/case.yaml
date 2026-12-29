@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: own-sounds-for-a-horror-game
+expected_outcome: |
+  A sound set made with make_sounds.py in a dark mood, as .wav files in the folder sfx with a preview page. The answer says that Claude could not listen to it and explains how the user uploads the files to Roblox.

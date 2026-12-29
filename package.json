@@ -1,7 +1,7 @@
 {
   "name": "skillforge",
-  "version": "0.1.0",
-  "description": "Free Roblox kit: icons, UI, pets and maps made by code",
+  "version": "2.0.0",
+  "description": "Free Roblox kit: pets, maps, UI, icons, shops and sounds made by code, with a skill that designs new ones",
   "license": "MIT",
   "private": true,
   "scripts": {

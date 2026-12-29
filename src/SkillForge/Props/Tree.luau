@@ -1,50 +1,76 @@
--- Style: Round, Pine or Blossom
+-- Style: Round, Pine, Blossom, Birch or Cactus
 local U = require(script.Parent.PropUtil)
 local V = Vector3.new
+local rgb = Color3.fromRGB
 local G = {}
-G.Attributes = { Style = "Round", Leaf = Color3.fromRGB(74, 200, 78), Trunk = Color3.fromRGB(128, 80, 56), Seed = 1 }
+G.Attributes = { Style = "Round", Leaf = rgb(70, 176, 48), Trunk = rgb(112, 66, 40), Seed = 1 }
+
+local LEAF = { CanCollide = false, CanQuery = false, CanTouch = false }
 
 function G.OnGenerate(params: any, out: Instance)
 	local a, s = params.Attributes, params.Size
 	local rng = Random.new(a.Seed)
 	local W, H, y0 = math.min(s.X, s.Z), s.Y, -s.Y / 2
-	local leafProps = { CanCollide = false, CanQuery = false, CanTouch = false }
-	if a.Style == "Pine" then
-		local trunk = H * 0.2
-		U.prism(out, CFrame.new(0, y0 + trunk / 2, 0), W * 0.09, trunk, 2, a.Trunk)
-		for i = 0, 4 do
-			params:Pause()
-			local f = i / 4
-			local r, h = W * (0.5 - f * 0.37), H * 0.2
-			local y = y0 + trunk + H * 0.16 * i
-			local cf = CFrame.new(0, y, 0) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0)
-			U.prism(out, cf * CFrame.new(0, h * 0.18, 0), r, h * 0.36, 3, U.shade(a.Leaf, 0.72 + f * 0.1), leafProps)
-			U.prism(out, cf * CFrame.new(0, h * 0.6, 0), r * 0.74, h * 0.5, 3, U.shade(a.Leaf, 0.92 + f * 0.16), leafProps)
+	local cell = math.clamp(W / 12, 0.8, 1.5)
+	local leaf = table.clone(LEAF) :: any
+	leaf.Cell = cell
+	local solid = { Cell = cell }
+	local turn = CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0)
+
+	if a.Style == "Cactus" then
+		local w = W * 0.3
+		U.stand(out, V(w, H, w), CFrame.new(0, y0, 0), a.Leaf, solid)
+		U.stand(out, V(w * 1.06, H * 0.05, w * 1.06), CFrame.new(0, y0 + H * 0.97, 0), U.shade(a.Leaf, 1.25), solid)
+		for i, m in { 1, -1 } do
+			local y = y0 + H * (if i == 1 then 0.34 else 0.5)
+			U.part(out, V(W * 0.34, w * 0.72, w * 0.72), turn * CFrame.new(m * W * 0.28, y, 0), U.shade(a.Leaf, 0.92), solid)
+			U.stand(out, V(w * 0.72, H * 0.28, w * 0.72), turn * CFrame.new(m * W * 0.4, y - w * 0.36, 0), U.shade(a.Leaf, 0.98), solid)
 		end
-		U.pyramid(out, CFrame.new(0, y0 + H * 0.99, 0) * CFrame.Angles(0, 0.4, 0), W * 0.2, H * 0.1, U.shade(a.Leaf, 1.15), leafProps)
+		U.plus(out, CFrame.new(0, y0 + H * 1.03, 0), w * 0.5, H * 0.04, rgb(255, 104, 176), leaf)
 		return
 	end
-	local trunk = H * 0.46
-	U.prism(out, CFrame.new(0, y0 + trunk / 2, 0), W * 0.075, trunk, 2, a.Trunk)
-	U.prism(out, CFrame.new(0, y0 + H * 0.02, 0), W * 0.13, H * 0.05, 2, U.shade(a.Trunk, 0.85))
-	local lean = rng:NextNumber(0, 6.28)
-	U.part(out, V(W * 0.07, H * 0.26, W * 0.07), CFrame.new(0, y0 + H * 0.36, 0) * CFrame.Angles(0, lean, 0) * CFrame.Angles(0, 0, 0.75) * CFrame.new(0, H * 0.1, 0), a.Trunk, leafProps)
-	-- three chunky clumps with a light cap; the big one also gets a dark skirt
-	local clumps = {
-		{ V(0, H * 0.72, 0), 0.4, 0.3 },
-		{ CFrame.Angles(0, lean, 0) * V(-W * 0.24, 0, 0) + V(0, H * 0.57, 0), 0.27, 0.2 },
-		{ CFrame.Angles(0, lean + 2.3, 0) * V(-W * 0.2, 0, 0) + V(0, H * 0.6, 0), 0.25, 0.18 },
-	}
+
+	if a.Style == "Pine" then
+		local trunk = H * 0.16
+		U.stand(out, V(W * 0.16, trunk * 1.3, W * 0.16), CFrame.new(0, y0, 0), a.Trunk, solid)
+		local tiers = 7
+		local h = (H - trunk) / tiers
+		for i = 0, tiers - 1 do
+			params:Pause()
+			-- wide and narrow tiers take turns, which gives the saw-tooth outline of a pixel tree
+			local f = i / (tiers - 1)
+			local w = W * (1 - f * 0.86) * (if i % 2 == 0 then 1 else 0.74)
+			U.plus(out, CFrame.new(0, y0 + trunk + (i + 0.5) * h, 0) * turn, w, h * 1.02, U.shade(a.Leaf, 0.74 + f * 0.4 + (if i % 2 == 0 then 0 else 0.07)), leaf, 0.56)
+		end
+		return
+	end
+
+	local birch = a.Style == "Birch"
+	local tw, trunk = W * (if birch then 0.11 else 0.15), H * 0.52
+	local bark = if birch then rgb(236, 230, 216) else a.Trunk
+	U.stand(out, V(tw, trunk, tw), CFrame.new(0, y0, 0), bark, solid)
+	if birch then
+		for i = 1, 4 do
+			U.part(out, V(tw * 1.04, H * 0.018, tw * 0.6), CFrame.new(0, y0 + trunk * (i * 0.2 - 0.04), 0) * CFrame.Angles(0, i * math.pi / 2, 0) * CFrame.new(0, 0, tw * 0.23), rgb(52, 44, 50), { Cell = false, CanCollide = false })
+		end
+	else
+		U.stand(out, V(tw * 1.9, H * 0.05, tw * 1.1), CFrame.new(0, y0, 0) * turn, U.shade(bark, 0.82), solid)
+		U.part(out, V(W * 0.3, tw * 0.62, tw * 0.62), turn * CFrame.new(W * 0.15, y0 + H * 0.38, 0), U.shade(bark, 0.92), { Cell = cell, CanCollide = false })
+	end
+	-- clumps of three layers: dark below, bright on top, plus loose cubes on the outline
+	local clumps = if birch
+		then { { V(0, H * 0.78, 0), 0.34, 0.42 }, { V(W * 0.1, H * 0.56, W * 0.08), 0.24, 0.2 } }
+		else { { V(0, H * 0.76, 0), 0.41, 0.44 }, { V(W * 0.26, H * 0.56, W * 0.04), 0.25, 0.26 }, { V(-W * 0.2, H * 0.6, -W * 0.14), 0.24, 0.24 } }
 	for i, c in clumps do
 		params:Pause()
-		local r, h = W * c[2], H * c[3]
-		local cf = CFrame.new(c[1] + V(0, y0, 0)) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0)
-		local k = if i == 1 then 4 else 3
-		U.prism(out, cf, r, h * 0.52, k, a.Leaf, leafProps)
-		U.prism(out, cf * CFrame.new(0, h * 0.38, 0), r * 0.8, h * 0.26, k, U.shade(a.Leaf, 1.12), leafProps)
-		if i == 1 then
-			U.prism(out, cf * CFrame.new(0, -h * 0.36, 0), r * 0.84, h * 0.3, k, U.shade(a.Leaf, 0.74), leafProps)
-			U.prism(out, cf * CFrame.new(0, h * 0.56, 0), r * 0.5, h * 0.14, 3, U.shade(a.Leaf, 1.24), leafProps)
+		local w, h = W * c[2] * 2, H * c[3]
+		local cf = CFrame.new(0, y0, 0) * turn * CFrame.new(c[1])
+		U.plus(out, cf * CFrame.new(0, -h * 0.33, 0), w * 0.78, h * 0.3, U.shade(a.Leaf, 0.7), leaf)
+		U.plus(out, cf, w, h * 0.38, a.Leaf, leaf)
+		U.plus(out, cf * CFrame.new(0, h * 0.32, 0), w * 0.74, h * 0.28, U.shade(a.Leaf, 1.2), leaf)
+		for _ = 1, if i == 1 then 5 else 2 do
+			local ang = rng:NextNumber(0, 6.28)
+			U.part(out, V(cell, cell, cell) * 2, cf * CFrame.new(math.cos(ang) * w * 0.42, rng:NextNumber(-0.24, 0.3) * h, math.sin(ang) * w * 0.42), U.shade(a.Leaf, rng:NextNumber(0.85, 1.3)), leaf)
 		end
 	end
 	if a.Style == "Blossom" then

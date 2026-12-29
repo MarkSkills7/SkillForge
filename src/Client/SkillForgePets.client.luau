@@ -1,5 +1,5 @@
 --[[
-	Pet client: draws and animates everyone's equipped pets, and the coin, pet and egg UI.
+	Pet client: draws and animates everyone's equipped pets, and shows the pet and egg windows.
 ]]
 
 local HttpService = game:GetService("HttpService")
@@ -15,23 +15,17 @@ end
 local Kit = ReplicatedStorage:WaitForChild("SkillForge")
 local Config = require(Kit:WaitForChild("PetConfig"))
 local Icons = require(Kit:WaitForChild("Icons"))
+local Menu = require(Kit:WaitForChild("Menu"))
+local Net = require(Kit:WaitForChild("Net"))
 local PetAnimator = require(Kit:WaitForChild("PetAnimator"))
 local PetForge = require(Kit:WaitForChild("PetForge"))
+local Rules = require(Kit:WaitForChild("Rules"))
+local Settings = require(Kit:WaitForChild("Settings"))
+local Sfx = require(Kit:WaitForChild("Sfx"))
 local UIKit = require(Kit:WaitForChild("UIKit"))
 
-local net = ReplicatedStorage:WaitForChild("SkillForgeNet")
-local Action: RemoteFunction = net:WaitForChild("Action") :: any
-local Sync: RemoteEvent = net:WaitForChild("Sync") :: any
 local templates = ReplicatedStorage:WaitForChild("PetTemplates")
 local me = Players.LocalPlayer :: Player
-
-local function act(name: string, a: any?, b: any?): (boolean, any)
-	local ok, success, result = pcall(Action.InvokeServer, Action, name, a, b)
-	if not ok then
-		return false, "Connection problem"
-	end
-	return success, result
-end
 
 -- ───────── pets in the world ─────────
 
@@ -159,11 +153,8 @@ end)
 
 -- ───────── UI ─────────
 
-local root = UIKit.screen("SkillForgePets", 5)
-local state: any = { Coins = 0, Pets = {}, Equipped = {}, Multiplier = 1 }
-
-local _, setCoins = UIKit.currency({ Icon = "Coin", Position = UDim2.new(0, 34, 0.5, -170), Parent = root, Size = UDim2.fromOffset(180, 56) })
-local bonusLabel = UIKit.text({ Text = "x1 coins", TextSize = 20, Position = UDim2.new(0, 70, 0.5, -112), Size = UDim2.fromOffset(160, 24), TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+local root = Menu.Root
+local state = Net.State
 
 -- A turning pet inside a ViewportFrame. Returns the frame.
 local live: { [ViewportFrame]: any } = {}
@@ -214,19 +205,20 @@ local eggWindow, eggBody, showEgg
 local selected: string?
 local renderBag
 
-bagWindow, bag, showBag = UIKit.panel({ Title = "My Pets", Icon = "Paw", Color = "Purple", Size = UDim2.fromOffset(860, 540), Parent = root, OnToggle = function(open)
+bagWindow, bag, showBag = Menu.window({ Title = "My Pets", Icon = "Paw", Color = "Purple", Size = UDim2.fromOffset(860, 540), OnToggle = function(open)
 	if open then
-		showEgg(false)
 		renderBag()
 	end
 end })
 local side = UIKit.new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14), Size = UDim2.new(0, 250, 1, -28), ZIndex = 2, Parent = bag })
 local gridHolder = UIKit.new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, -270, 1, 0), ZIndex = 2, Parent = bag })
 local grid = UIKit.grid(gridHolder, UDim2.fromOffset(126, 142))
+local space = UIKit.text({ Text = "", TextSize = 19, Stroke = 2, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -6), Size = UDim2.new(1, -40, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = gridHolder })
+grid.Size = UDim2.new(1, -20, 1, -44)
 local empty = UIKit.text({ Text = "No pets yet. Find an egg!", TextSize = 28, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3, Parent = gridHolder })
 
 local function run(name: string, a: any?, b: any?)
-	local ok, message = act(name, a, b)
+	local ok, message = Net.call(name, a, b)
 	if not ok then
 		UIKit.toast(message, "Warning", "Red")
 	end
@@ -250,10 +242,12 @@ local function renderSide()
 		portrait(`{pet.Pet}_{pet.Variant}`, { Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = face }, true)
 		UIKit.text({ Text = info.Name, TextScaled = true, Position = UDim2.fromOffset(0, 206), Size = UDim2.new(1, 0, 0, 32), ZIndex = 3, Parent = side })
 		UIKit.text({ Text = if pet.Variant == "Normal" then info.Rarity else `{pet.Variant} {info.Rarity}`, TextColor3 = UIKit.Colors[rarity.Color][1], TextSize = 22, Position = UDim2.fromOffset(0, 238), Size = UDim2.new(1, 0, 0, 26), ZIndex = 3, Parent = side })
-		UIKit.text({ Text = `+{math.floor(Config.bonusOf(pet) * 100 + 0.5)}% coins`, TextColor3 = UIKit.Colors.Gold[1], TextSize = 24, Position = UDim2.fromOffset(0, 264), Size = UDim2.new(1, 0, 0, 28), ZIndex = 3, Parent = side })
+		UIKit.text({ Text = `+{math.floor(Config.bonusOf(pet) * 100 + 0.5)}% money`, TextColor3 = UIKit.Colors.Gold[1], TextSize = 24, Position = UDim2.fromOffset(0, 264), Size = UDim2.new(1, 0, 0, 28), ZIndex = 3, Parent = side })
 		local on = table.find(state.Equipped, pet.Id) ~= nil
 		UIKit.button({ Text = if on then "Unequip" else "Equip", Icon = if on then "Minus" else "Check", Color = if on then "Orange" else "Green", Size = UDim2.new(0.76, -6, 0, 58), Position = UDim2.fromOffset(0, 300), TextSize = 23, Parent = side, OnClick = function()
-			run("Toggle", pet.Id)
+			if run("Toggle", pet.Id) then
+				Sfx.play("Equip")
+			end
 		end })
 		local armed = false
 		UIKit.button({ Name = "Release", Icon = "Trash", Color = "Red", Size = UDim2.new(0.24, 0, 0, 58), Position = UDim2.new(0.76, 0, 0, 300), Parent = side, OnClick = function()
@@ -267,11 +261,15 @@ local function renderSide()
 				return
 			end
 			selected = nil
-			run("Release", pet.Id)
+			if run("Release", pet.Id) then
+				Sfx.play("Delete")
+			end
 		end })
 	end
 	UIKit.button({ Text = "Equip best", Icon = "Crown", Color = "Blue", Size = UDim2.new(1, 0, 0, 58), AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), TextSize = 23, Parent = side, OnClick = function()
-		run("EquipBest")
+		if run("EquipBest") then
+			Sfx.play("Equip")
+		end
 	end })
 end
 
@@ -294,6 +292,7 @@ function renderBag()
 		selected = order[1].Id
 	end
 	empty.Visible = #order == 0
+	space.Text = `Pets {#order} / {state.MaxPets}   At your side {#state.Equipped} / {state.MaxEquipped}`
 	for i, pet in order do
 		local info = Config.Pets[pet.Pet]
 		local card, face = UIKit.slab({ Class = "TextButton", Name = pet.Pet, Color = Config.Rarities[info.Rarity].Color, Size = UDim2.fromScale(1, 1), LayoutOrder = i, ZIndex = 2, Radius = 18, Parent = grid })
@@ -307,15 +306,14 @@ function renderBag()
 		end
 		card.Activated:Connect(function()
 			selected = pet.Id
+			Sfx.play("Click")
 			renderSide()
 		end)
 	end
 	renderSide()
 end
 
-local petButton = UIKit.iconButton({ Icon = "Paw", Text = "Pets", Color = "Purple", Position = UDim2.new(0, 24, 0.5, -76), Parent = root, OnClick = function()
-	showBag(not bagWindow.Visible)
-end })
+Menu.add({ Id = "Pets", OnClick = Menu.toggle(bagWindow) })
 
 -- hatching show
 local eggMeshes: { [any]: MeshPart } = {}
@@ -338,16 +336,24 @@ local function reveal(won: { any }, egg: any)
 			camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, -6.6), Vector3.new(0, 0.05, 0))
 			camera.Parent = view
 			view.CurrentCamera = camera
-			local t, wait = 0, 1.5 + i * 0.18
+			local t, wait, shakes = 0, 1.5 + i * 0.18, 0
 			while t < wait do
 				t += RunService.PreRender:Wait()
 				local power = (t / wait) ^ 2
+				-- six knocks that come faster, higher and louder; one egg makes the noise for all
+				if i == 1 and power * 6 > shakes then
+					shakes += 1
+					Sfx.play("EggShake", { Speed = 0.85 + shakes * 0.1, Volume = 0.4 + shakes * 0.1 })
+				end
 				mesh.CFrame = CFrame.new(0, math.abs(math.sin(t * 11)) * 0.22 * power, 0) * CFrame.Angles(0, t * 1.5, math.sin(t * 24) * 0.34 * power)
 			end
 			view:Destroy()
 
 			local info = Config.Pets[pet.Pet]
 			local color = UIKit.Colors[Config.Rarities[info.Rarity].Color]
+			Sfx.play("EggCrack", { Speed = 0.92 + i * 0.08 })
+			local great = Config.Rarities[info.Rarity].Order >= 4 or pet.Variant ~= "Normal"
+			task.delay(0.12, Sfx.play, if great then "RevealRare" else "Reveal", { Speed = if great then 1 else 0.92 + i * 0.08 })
 			local flash = UIKit.new("Frame", { BackgroundColor3 = color[1], AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40), BorderSizePixel = 0, Parent = slot })
 			UIKit.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = flash })
 			UIKit.tween(flash, 0.4, { Size = UDim2.fromOffset(280 * size, 280 * size), BackgroundTransparency = 0.6 })
@@ -371,18 +377,13 @@ end
 
 -- egg window with the real odds
 local currentStand: BasePart?
-eggWindow, eggBody, showEgg = UIKit.panel({ Title = "Egg", Icon = "Egg", Color = "Blue", Size = UDim2.fromOffset(720, 460), Parent = root, OnToggle = function(open)
-	if open then
-		showBag(false)
-	end
-end })
+eggWindow, eggBody, showEgg = Menu.window({ Title = "Egg", Icon = "Egg", Color = "Blue", Size = UDim2.fromOffset(720, 460) })
+eggBody = UIKit.new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = eggBody })
 
 local function openEgg(id: string)
 	local egg = Config.Eggs[id]
 	eggBody:ClearAllChildren();
 	(eggWindow :: any).Back.Face.Title.Text = egg.Name
-	UIKit.new("UICorner", { CornerRadius = UDim.new(0, 20), Parent = eggBody })
-	UIKit.new("UIStroke", { Thickness = 4, Color = UIKit.Ink, Parent = eggBody })
 	local row = UIKit.new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 16), Size = UDim2.new(1, -20, 0, 220), ZIndex = 2, Parent = eggBody })
 	local count = #egg.Pets
 	local w = math.min(150, math.floor((650 - (count - 1) * 8) / count))
@@ -396,16 +397,16 @@ local function openEgg(id: string)
 	end
 	local parts = {}
 	for _, v in Config.Variants do
-		table.insert(parts, `{v.Name} {percent(v.Chance)}`)
+		table.insert(parts, `{v.Name} {percent(Rules.variantChance(v, state.Luck))}`)
 	end
 	UIKit.text({ Text = `Any pet can also hatch as: {table.concat(parts, ", ")}`, TextSize = 24, Stroke = 3, Position = UDim2.fromOffset(0, 240), Size = UDim2.new(1, 0, 0, 30), ZIndex = 3, Parent = eggBody })
 	for i, amount in { 1, 3 } do
-		UIKit.button({ Name = `Hatch{amount}`, Text = `x{amount}  {UIKit.short(egg.Price * amount)}`, Icon = "Coin", Color = if amount == 1 then "Green" else "Orange", Size = UDim2.fromOffset(230, 68), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, if i == 1 then -125 else 125, 1, -14), Parent = eggBody, OnClick = function()
+		UIKit.button({ Name = `Hatch{amount}`, Text = `x{amount}  {UIKit.short(egg.Price * amount)}`, Icon = Settings.get("Menu", "CoinIcon"), Color = if amount == 1 then "Green" else "Orange", Size = UDim2.fromOffset(230, 68), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, if i == 1 then -125 else 125, 1, -14), Parent = eggBody, OnClick = function()
 			if hatching then
 				return
 			end
 			hatching = true
-			local ok, won = act("Hatch", id, amount)
+			local ok, won = Net.call("Hatch", id, amount)
 			if ok then
 				showEgg(false)
 				-- a drawing problem must never lock the egg window
@@ -418,7 +419,7 @@ local function openEgg(id: string)
 			end
 			hatching = false
 			refresh(me)
-			UIKit.setBadge(petButton, #state.Pets)
+			Menu.setBadge("Pets", #state.Pets)
 		end })
 	end
 	showEgg(true)
@@ -438,26 +439,20 @@ task.spawn(function()
 		task.wait(0.3)
 		local character = me.Character
 		if eggWindow.Visible and currentStand and character then
-			if (character:GetPivot().Position - currentStand.Position).Magnitude > Config.HatchDistance then
+			if (character:GetPivot().Position - currentStand.Position).Magnitude > Rules.setting("HatchDistance") then
 				showEgg(false)
 			end
 		end
 	end
 end)
 
-Sync.OnClientEvent:Connect(function(update)
-	for k, v in update do
-		state[k] = v
-	end
-	setCoins(state.Coins)
-	if update.Pets then
-		bonusLabel.Text = `x{math.floor(state.Multiplier * 100 + 0.5) / 100} coins`
+Net.onState(function(_, change)
+	if change.Pets then
 		if not hatching then
-			UIKit.setBadge(petButton, #state.Pets)
+			Menu.setBadge("Pets", #state.Pets)
 		end
 		if bagWindow.Visible then
 			renderBag()
 		end
 	end
 end)
-act("Sync")

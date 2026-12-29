@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: own-pets-for-a-theme
+expected_outcome: |
+  A SkillForgeDesign ModuleScript with five original pets that fit a glowing night garden, using at least two kinds of body and pieces of their own, and one egg whose odds add up to 100. Nothing is copied from the sample pets, and the answer says how to look at them in Studio.

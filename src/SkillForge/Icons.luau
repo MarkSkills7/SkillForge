@@ -18,7 +18,18 @@ local List = require(script.Parent.IconList)
 local Assets = require(script.Parent.IconAssets)
 
 local Icons = {}
-Icons.Names = List.Names
+Icons.Names = table.clone(List.Names)
+-- your own icons, by name: from IconAssets, and from the design of a game made with the skill
+local own: { [string]: string } = table.clone((Assets :: any).Custom or {})
+local design = script.Parent.Parent:FindFirstChild("SkillForgeDesign")
+for name, id in if design then (require(design) :: any).Icons or {} else {} do
+	own[name] = id
+end
+for name in own do
+	if not table.find(Icons.Names, name) then
+		table.insert(Icons.Names, name)
+	end
+end
 
 local PER_SHEET = List.Grid * List.Grid
 local SHEET = List.Cell * List.Grid
@@ -97,10 +108,15 @@ local function sheetContent(n: number, target: any): Content
 end
 
 function Icons.has(name: string): boolean
-	return indexOf[name] ~= nil
+	return indexOf[name] ~= nil or own[name] ~= nil
 end
 
 function Icons.apply(target: any, name: string)
+	if own[name] then
+		target.ImageContent = Content.fromUri(own[name])
+		target.ImageRectOffset, target.ImageRectSize = Vector2.zero, Vector2.zero
+		return
+	end
 	local i = indexOf[name]
 	if not i then
 		warn(`SkillForge Icons: no icon named "{name}"`)

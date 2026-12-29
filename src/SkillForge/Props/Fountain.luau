@@ -1,60 +1,56 @@
--- Tiered fountain with a crystal and light beams.
+-- Round summoning dais: glowing pool, four lanterns and a floating crystal with light beams.
 local U = require(script.Parent.PropUtil)
 local V = Vector3.new
+local rgb = Color3.fromRGB
 local G = {}
-G.Attributes = { Stone = Color3.fromRGB(196, 190, 214), Water = Color3.fromRGB(74, 226, 255), Crystal = Color3.fromRGB(130, 255, 246), Beams = true }
+G.Attributes = { Stone = rgb(112, 122, 164), Water = rgb(70, 220, 255), Crystal = rgb(120, 246, 255), Gold = U.Gold, Beams = true }
 
 function G.OnGenerate(params: any, out: Instance)
 	local a, s = params.Attributes, params.Size
 	local R, H, y0 = math.min(s.X, s.Z) / 2, s.Y, -s.Y / 2
-	local neon = Enum.Material.Neon
-	local function ring(y: number, r: number, h: number, thick: number, n: number, color: Color3)
-		local len = 2 * r * math.tan(math.pi / n) + 0.05
-		for i = 0, n - 1 do
-			U.part(out, V(len, h, thick), CFrame.new(0, y, 0) * CFrame.Angles(0, i * 2 * math.pi / n, 0) * CFrame.new(0, 0, r - thick / 2), if i % 2 == 0 then color else U.shade(color, 0.93))
-		end
-	end
-	local dark = U.shade(a.Stone, 0.72)
-	U.prism(out, CFrame.new(0, y0 + H * 0.02, 0), R, H * 0.04, 6, dark)
-	ring(y0 + H * 0.1, R * 0.9, H * 0.14, R * 0.12, 12, a.Stone)
-	ring(y0 + H * 0.18, R * 0.94, H * 0.04, R * 0.2, 12, U.shade(a.Stone, 1.14))
-	U.disc(out, V(0, y0 + H * 0.13, 0), R * 0.82, 0.3, a.Water, { Material = neon, Transparency = 0.25, CanCollide = false })
+	local cell = math.clamp(R / 9, 0.8, 1.6)
+	local step = H * 0.055
+	local solid = { Cell = cell }
+	U.round(out, CFrame.new(0, y0 + step * 0.5, 0), R, step, cell, U.shade(a.Stone, 0.72), solid)
+	U.round(out, CFrame.new(0, y0 + step * 1.5, 0), R * 0.86, step, cell, a.Stone, solid)
 	params:Pause()
-	U.prism(out, CFrame.new(0, y0 + H * 0.22, 0), R * 0.2, H * 0.32, 4, dark)
-	U.prism(out, CFrame.new(0, y0 + H * 0.38, 0), R * 0.46, H * 0.05, 4, a.Stone)
-	ring(y0 + H * 0.43, R * 0.48, H * 0.06, R * 0.07, 8, U.shade(a.Stone, 1.14))
-	U.disc(out, V(0, y0 + H * 0.42, 0), R * 0.42, 0.25, a.Water, { Material = neon, Transparency = 0.25, CanCollide = false })
+	U.round(out, CFrame.new(0, y0 + step * 2.2, 0), R * 0.72, step * 0.5, cell, a.Gold, { Cell = cell })
+	U.round(out, CFrame.new(0, y0 + step * 2.4, 0), R * 0.64, step * 0.5, cell, a.Water, { Material = Enum.Material.Neon, Transparency = 0.15, CanCollide = false })
+	U.round(out, CFrame.new(0, y0 + step * 2.75, 0), R * 0.34, step, cell, U.shade(a.Stone, 1.2), solid)
+	U.plus(out, CFrame.new(0, y0 + step * 3.6, 0), R * 0.36, step * 0.8, a.Gold, solid)
+	U.stand(out, V(R * 0.2, H * 0.12, R * 0.2), CFrame.new(0, y0 + step * 4, 0), U.shade(a.Stone, 0.9), solid)
+	U.plus(out, CFrame.new(0, y0 + step * 4 + H * 0.13, 0), R * 0.3, step * 0.6, a.Gold, solid)
 	for i = 0, 3 do
-		-- water falling from the upper bowl
-		U.part(out, V(R * 0.16, H * 0.29, 0.18), CFrame.Angles(0, i * math.pi / 2 + math.pi / 4, 0) * CFrame.new(0, y0 + H * 0.285, R * 0.52), a.Water, { Material = neon, Transparency = 0.4, CanCollide = false })
+		params:Pause()
+		local cf = CFrame.Angles(0, i * math.pi / 2 + math.pi / 4, 0) * CFrame.new(0, y0 + step * 2, R * 0.76)
+		local w = R * 0.13
+		U.stand(out, V(w * 1.7, step, w * 1.7), cf, U.shade(a.Stone, 0.8), solid)
+		U.stand(out, V(w, H * 0.3, w), cf, a.Stone, solid)
+		U.stand(out, V(w * 1.25, step * 0.5, w * 1.25), cf * CFrame.new(0, H * 0.15, 0), a.Gold, { Cell = false })
+		U.stand(out, V(w * 1.8, step * 0.6, w * 1.8), cf * CFrame.new(0, H * 0.3, 0), U.shade(a.Stone, 0.8), solid)
+		U.stand(out, V(w * 1.2, w * 1.3, w * 1.2), cf * CFrame.new(0, H * 0.3 + step * 0.6, 0), a.Crystal, { Material = Enum.Material.Neon })
+		U.stand(out, V(w * 1.9, step * 0.6, w * 1.9), cf * CFrame.new(0, H * 0.3 + step * 0.6 + w * 1.3, 0), U.shade(a.Stone, 1.15), solid)
 	end
-	local w = R * 0.24
-	local gem = CFrame.new(0, y0 + H * 0.62, 0) * CFrame.Angles(0, math.rad(45), 0)
-	U.pyramid(out, gem, w * 1.3, H * 0.3, a.Crystal, { Material = neon })
-	U.pyramid(out, gem * CFrame.Angles(math.pi, 0, 0), w * 1.3, H * 0.16, U.shade(a.Crystal, 0.85), { Material = neon })
-	params:Pause()
-	local core = U.part(out, V(1, 1, 1), CFrame.new(0, y0 + H * 0.62, 0), a.Crystal, { Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false })
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = a.Crystal, R * 3.2, 0.7
-	light.Parent = core
-	local spray = Instance.new("ParticleEmitter")
-	spray.Color, spray.LightEmission = ColorSequence.new(a.Water, a.Crystal), 1
-	spray.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-	spray.Rate, spray.Lifetime, spray.Speed = 34, NumberRange.new(1, 1.6), NumberRange.new(9, 13)
-	spray.Acceleration, spray.SpreadAngle = V(0, -18, 0), Vector2.new(28, 28)
-	spray.Parent = core
+	local center = CFrame.new(0, y0 + H * 0.68, 0) * CFrame.Angles(0, math.rad(45), 0)
+	U.gem(out, center, R * 0.4, H * 0.5, a.Crystal)
+	for i = 0, 2 do
+		local small = CFrame.new(0, y0 + H * (0.56 + i * 0.09), 0) * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(R * 0.42, 0, 0)
+		U.gem(out, small, R * 0.13, H * 0.16, a.Crystal)
+	end
+	local core = U.sparks(out, V(R * 1.1, 1, R * 1.1), CFrame.new(0, y0 + step * 3, 0), a.Crystal, 26)
+	U.light(core, a.Crystal, R * 3, 0.8)
 	if a.Beams then
+		local at0 = Instance.new("Attachment")
+		at0.Parent = core
 		for i = 0, 3 do
-			local at0, at1 = Instance.new("Attachment"), Instance.new("Attachment")
-			at0.Position = V(0, 0, 0)
-			local dir = CFrame.Angles(0, i * math.pi / 2, 0) * V(R * 0.7, H * 2.6, 0)
-			at1.Position = dir
-			at0.Parent, at1.Parent = core, core
+			local at1 = Instance.new("Attachment")
+			at1.Position = CFrame.Angles(0, i * math.pi / 2, 0) * V(R * 0.5, H * 2.6, 0)
+			at1.Parent = core
 			local beam = Instance.new("Beam")
 			beam.Attachment0, beam.Attachment1 = at0, at1
 			beam.Color, beam.LightEmission, beam.LightInfluence = ColorSequence.new(a.Crystal), 1, 0
-			beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(1, 1) })
-			beam.Width0, beam.Width1, beam.FaceCamera = R * 0.16, R * 0.7, true
+			beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+			beam.Width0, beam.Width1, beam.FaceCamera = R * 0.3, R * 0.7, true
 			beam.Parent = core
 		end
 	end

@@ -1,0 +1,15 @@
+{
+  "name": "skillforge",
+  "owner": {
+    "name": "MarkSkills"
+  },
+  "description": "SkillForge for Roblox",
+  "plugins": [
+    {
+      "name": "skillforge",
+      "source": "./",
+      "description": "Helps you design your own Roblox pets, maps, icons, game UI, shops, leaderboards and sounds, and builds them in Roblox Studio.",
+      "category": "game-development"
+    }
+  ]
+}
