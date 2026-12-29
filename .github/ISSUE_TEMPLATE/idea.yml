@@ -1,0 +1,17 @@
+name: Idea
+description: A pet, prop, icon or feature you would like to have
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what for?
+      description: Tell us about the game you need it for. A sketch helps. Please do not ask for copies of pets from other games.
+    validations:
+      required: true
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Do you want to make it?
+      options:
+        - label: Yes, and I may need some help

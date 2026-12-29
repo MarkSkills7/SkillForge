@@ -52,7 +52,7 @@ This one was made with the skill. The theme was "a fishing harbor on asteroids w
 /plugin install skillforge@skillforge
 ```
 
-**In the Claude app**, download [`dist/skillforge.skill`](dist/skillforge.skill) and add it to your
+**In the Claude app**, download [`skillforge.skill`](https://github.com/MarkSkills7/SkillForge/releases/latest/download/skillforge.skill) and add it to your
 skills.
 
 Then open your place in Roblox Studio, turn on Studio's MCP server so that Claude can work in it, and
@@ -61,17 +61,17 @@ Claude asks before it uploads anything to your Roblox account.
 
 ## Try it
 
-Open [`demo/SkillForgeDemo.rbxlx`](demo/SkillForgeDemo.rbxlx) in Roblox Studio and press Play. You
+Download [`SkillForgeDemo.rbxlx`](https://github.com/MarkSkills7/SkillForge/releases/latest/download/SkillForgeDemo.rbxlx), open it in Roblox Studio and press Play. You
 start with 2,500 coins. Walk to an egg or a shop and press E.
 
 ## Install
 
 **With the plugin.** In Studio open *Plugins > Plugins Folder*, copy
-[`dist/SkillForgePlugin.rbxmx`](dist/SkillForgePlugin.rbxmx) there and restart Studio. Click
+[`SkillForgePlugin.rbxmx`](https://github.com/MarkSkills7/SkillForge/releases/latest/download/SkillForgePlugin.rbxmx) there and restart Studio. Click
 **SkillForge** on the Plugins tab, then **Add everything to my game**. Every action can be undone
 with Ctrl+Z.
 
-**Without the plugin.** Drag [`dist/SkillForge.rbxmx`](dist/SkillForge.rbxmx) into
+**Without the plugin.** Drag [`SkillForge.rbxmx`](https://github.com/MarkSkills7/SkillForge/releases/latest/download/SkillForge.rbxmx) into
 `ReplicatedStorage`. For the pets, bag, shop and leaderboards also copy these from `src`:
 
 | From | To | As |
@@ -169,6 +169,14 @@ moods: cute, arcade, crystal, wood, dark, scifi, metal and soft. Listen to them 
 `sounds/preview.html`, upload the ones you like to Roblox and paste their ids in *Control > Sounds*.
 Until then the kit plays free sounds from Roblox.
 
+## Help, ideas and your game
+
+Tell us [what broke, what you miss, or which game you made with it](https://github.com/MarkSkills7/SkillForge/issues/new/choose).
+Games made with SkillForge can be listed here.
+
+You can also add a pet, a prop, an icon or a map theme yourself. [CONTRIBUTING.md](CONTRIBUTING.md) shows
+how, step by step, and a check on your pull request finds the usual mistakes.
+
 ## What has been tested
 
 Tested in Roblox Studio in December 2026, with one player:
@@ -194,6 +202,7 @@ Not tested yet, so please report what you find:
 You need Python 3. To redraw the icons you also need Node.js, `numpy` and `pillow`.
 
 ```sh
+python tools/check.py                 # finds mistakes in the lists
 python tools/build.py                 # src -> dist
 
 npm install                           # only for the icons

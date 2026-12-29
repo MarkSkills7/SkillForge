@@ -35,6 +35,9 @@ These parts have not been tested yet, so reports about them help the most:
 Edit the files in `src`, not the scripts inside Studio. Build and open the place again to see a
 change.
 
+Before you send a change, run `python tools/check.py`. It finds the usual mistakes, such as odds that
+do not add up to 100 or a prop that is missing from a list. The same check runs on your pull request.
+
 ## Add a pet
 
 1. In `src/SkillForge/PetSpecies.luau`, copy a preset, give it a new name and change its numbers and
@@ -50,6 +53,11 @@ change.
    in the size it is given, because people resize props in Studio.
 2. In `src/SkillForge/MapForge.luau`, add the name to `PropOrder` and its normal size to `PropSizes`.
 3. In `src/Plugin/App.luau`, add an icon for it to `PROP_ICONS`.
+
+## Add a map theme
+
+1. In `src/SkillForge/MapForge.luau`, copy a theme in `MapForge.Themes` and change its colors.
+2. Add its name to `MapForge.ThemeOrder`, and in `src/Plugin/App.luau` a color and an icon to `THEME_LOOK`.
 
 ## Add an icon
 

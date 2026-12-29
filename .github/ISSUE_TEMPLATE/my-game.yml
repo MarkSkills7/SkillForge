@@ -1,0 +1,23 @@
+name: I made a game with SkillForge
+description: Show your game, and we can add it to the list on the front page
+labels: [showcase]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Link to the game on Roblox
+    validations:
+      required: true
+  - type: textarea
+    id: parts
+    attributes:
+      label: Which parts do you use, and what did you change?
+      description: For example the pets, the maps, the UI, or only the icons. A screenshot is welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    id: list
+    attributes:
+      label: May we list it?
+      options:
+        - label: Yes, it is my game and you may put its name and link in the README
