@@ -1,0 +1,13 @@
+{
+  "name": "skillforge",
+  "version": "0.1.0",
+  "description": "Free Roblox kit: icons, UI, pets and maps made by code",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "icons": "node tools/icons.mjs && node tools/render.cjs && python tools/sheets.py && node tools/pack.mjs && python tools/build.py"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}
